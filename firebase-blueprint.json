@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud sync metadata for an authenticated Zuhri XAU V3 operator.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile document."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the cloud sync card."
+        },
+        "lastSyncMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the last completed cloud sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": ["userId", "displayName", "lastSyncMs", "createdAt", "updatedAt"]
+    },
+    "SyncedSignal": {
+      "title": "SyncedSignal",
+      "description": "Trading signal and journal outcome synced from local Room Vault.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this signal."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "Original Room Vault idempotency key."
+        },
+        "timestampMs": {
+          "type": "integer",
+          "description": "Signal creation timestamp in epoch milliseconds."
+        },
+        "playbookCode": {
+          "type": "string",
+          "description": "Playbook code (A, B, C, or D)."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["BUY", "SELL"],
+          "description": "Trade direction."
+        },
+        "status": {
+          "type": "string",
+          "description": "Signal lifecycle status (ACTIVE, EXECUTED, WIN, LOSS, BREAKEVEN, TIME_STOP, EXPIRED, CANCELLED)."
+        },
+        "entryPrice": {
+          "type": "number",
+          "description": "Planned entry price."
+        },
+        "stopLoss": {
+          "type": "number",
+          "description": "Stop loss price."
+        },
+        "tp1Price": {
+          "type": "number",
+          "description": "First take profit price."
+        },
+        "tp2Price": {
+          "type": "number",
+          "description": "Second take profit price."
+        },
+        "netRr": {
+          "type": "number",
+          "description": "Net risk-to-reward ratio after costs."
+        },
+        "suggestedLots": {
+          "type": "number",
+          "description": "Position size in lots."
+        },
+        "realizedR": {
+          "type": "number",
+          "description": "Optional realized R multiple once closed."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Short rationale describing why the signal fired."
+        },
+        "regime": {
+          "type": "string",
+          "description": "Market regime label."
+        },
+        "session": {
+          "type": "string",
+          "description": "Trading session name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "idempotencyKey",
+        "timestampMs",
+        "playbookCode",
+        "direction",
+        "status",
+        "entryPrice",
+        "stopLoss",
+        "tp1Price",
+        "tp2Price",
+        "netRr",
+        "suggestedLots",
+        "rationale",
+        "regime",
+        "session",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedEngineSettings": {
+      "title": "SyncedEngineSettings",
+      "description": "Non-sensitive risk and broker preset configuration synced to cloud.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning these settings."
+        },
+        "equityUsd": {
+          "type": "number",
+          "description": "Account equity in USD."
+        },
+        "baseRiskPct": {
+          "type": "number",
+          "description": "Base risk percentage per trade."
+        },
+        "brokerPreset": {
+          "type": "string",
+          "description": "Broker fee preset (ECN_RAW or STANDARD)."
+        },
+        "commissionRtPerLot": {
+          "type": "number",
+          "description": "Round-turn commission per lot in USD."
+        },
+        "slippageBufferUsd": {
+          "type": "number",
+          "description": "Slippage buffer in USD per oz."
+        },
+        "brokerSpreadOffsetUsd": {
+          "type": "number",
+          "description": "Extra spread offset in USD per oz."
+        },
+        "brokerPriceOffsetUsd": {
+          "type": "number",
+          "description": "Spot-to-broker price basis offset."
+        },
+        "minConfluenceAlerts": {
+          "type": "integer",
+          "description": "Minimum agreeing engines required for alerts."
+        },
+        "minStopFloorPct": {
+          "type": "number",
+          "description": "Minimum stop loss distance percentage."
+        },
+        "swapFree": {
+          "type": "boolean",
+          "description": "Whether account is swap-free."
+        },
+        "dailySwapUsdPerOz": {
+          "type": "number",
+          "description": "Daily swap fee per oz when not swap-free."
+        },
+        "blockNyOpenWhipsaw": {
+          "type": "boolean",
+          "description": "Whether NY open whipsaw guard is enabled."
+        },
+        "onlyPrimeSessionsAlert": {
+          "type": "boolean",
+          "description": "Whether alerts are restricted to prime sessions."
+        },
+        "pollingIntervalSec": {
+          "type": "integer",
+          "description": "Live quote polling interval in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "equityUsd",
+        "baseRiskPct",
+        "brokerPreset",
+        "commissionRtPerLot",
+        "slippageBufferUsd",
+        "brokerSpreadOffsetUsd",
+        "brokerPriceOffsetUsd",
+        "minConfluenceAlerts",
+        "minStopFloorPct",
+        "swapFree",
+        "dailySwapUsdPerOz",
+        "blockNyOpenWhipsaw",
+        "onlyPrimeSessionsAlert",
+        "pollingIntervalSec",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedAiInsight": {
+      "title": "SavedAiInsight",
+      "description": "Saved Gemini AI journal review, macro brief, or coach answer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this insight."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["JOURNAL_REVIEW", "MACRO_RISK", "COACH_QA"],
+          "description": "Type of AI insight."
+        },
+        "title": {
+          "type": "string",
+          "description": "Headline of the saved insight."
+        },
+        "body": {
+          "type": "string",
+          "description": "Markdown or plain-text insight body."
+        },
+        "groundingStamp": {
+          "type": "string",
+          "description": "Evidence stamp summarizing inputs used for grounding."
+        },
+        "modelUsed": {
+          "type": "string",
+          "description": "Gemini model identifier used to produce the insight."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "kind",
+        "title",
+        "body",
+        "groundingStamp",
+        "modelUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user cloud sync metadata."
+    },
+    "/users/{userId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/SyncedSignal" },
+      "description": "User-owned trading signal journal synced from Room Vault."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SyncedEngineSettings" },
+      "description": "User-owned non-sensitive engine settings snapshot."
+    },
+    "/users/{userId}/ai_insights/{insightId}": {
+      "schema": { "$ref": "#/entities/SavedAiInsight" },
+      "description": "User-owned saved Gemini AI analyses."
+    }
+  }
+}

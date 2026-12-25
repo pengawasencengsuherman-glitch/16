@@ -1,0 +1,179 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isFiniteNumber(v) {
+      return (v is int || v is float);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'lastSyncMs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'lastSyncMs', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.lastSyncMs is int && data.lastSyncMs >= 0
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncedSignal(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'idempotencyKey', 'timestampMs', 'playbookCode', 'direction',
+          'status', 'entryPrice', 'stopLoss', 'tp1Price', 'tp2Price', 'netRr',
+          'suggestedLots', 'rationale', 'regime', 'session', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'idempotencyKey', 'timestampMs', 'playbookCode', 'direction',
+          'status', 'entryPrice', 'stopLoss', 'tp1Price', 'tp2Price', 'netRr',
+          'suggestedLots', 'realizedR', 'rationale', 'regime', 'session', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 160
+        && data.timestampMs is int && data.timestampMs > 0
+        && data.playbookCode is string && data.playbookCode in ['A', 'B', 'C', 'D']
+        && data.direction is string && data.direction in ['BUY', 'SELL']
+        && data.status is string && data.status in ['ACTIVE', 'EXECUTED', 'WIN', 'LOSS', 'BREAKEVEN', 'TIME_STOP', 'EXPIRED', 'CANCELLED']
+        && isFiniteNumber(data.entryPrice) && data.entryPrice > 0 && data.entryPrice < 100000
+        && isFiniteNumber(data.stopLoss) && data.stopLoss > 0 && data.stopLoss < 100000
+        && isFiniteNumber(data.tp1Price) && data.tp1Price > 0 && data.tp1Price < 100000
+        && isFiniteNumber(data.tp2Price) && data.tp2Price > 0 && data.tp2Price < 100000
+        && isFiniteNumber(data.netRr) && data.netRr >= -10 && data.netRr <= 100
+        && isFiniteNumber(data.suggestedLots) && data.suggestedLots >= 0 && data.suggestedLots <= 1000
+        && (!('realizedR' in data) || (isFiniteNumber(data.realizedR) && data.realizedR >= -50 && data.realizedR <= 50))
+        && data.rationale is string && data.rationale.size() <= 1200
+        && data.regime is string && data.regime.size() >= 1 && data.regime.size() <= 64
+        && data.session is string && data.session.size() >= 1 && data.session.size() <= 64
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEngineSettings(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'equityUsd', 'baseRiskPct', 'brokerPreset', 'commissionRtPerLot',
+          'slippageBufferUsd', 'brokerSpreadOffsetUsd', 'brokerPriceOffsetUsd',
+          'minConfluenceAlerts', 'minStopFloorPct', 'swapFree', 'dailySwapUsdPerOz',
+          'blockNyOpenWhipsaw', 'onlyPrimeSessionsAlert', 'pollingIntervalSec',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'equityUsd', 'baseRiskPct', 'brokerPreset', 'commissionRtPerLot',
+          'slippageBufferUsd', 'brokerSpreadOffsetUsd', 'brokerPriceOffsetUsd',
+          'minConfluenceAlerts', 'minStopFloorPct', 'swapFree', 'dailySwapUsdPerOz',
+          'blockNyOpenWhipsaw', 'onlyPrimeSessionsAlert', 'pollingIntervalSec',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && isFiniteNumber(data.equityUsd) && data.equityUsd >= 0 && data.equityUsd <= 100000000
+        && isFiniteNumber(data.baseRiskPct) && data.baseRiskPct >= 0.05 && data.baseRiskPct <= 10.0
+        && data.brokerPreset is string && data.brokerPreset.size() >= 1 && data.brokerPreset.size() <= 40
+        && isFiniteNumber(data.commissionRtPerLot) && data.commissionRtPerLot >= 0 && data.commissionRtPerLot <= 200
+        && isFiniteNumber(data.slippageBufferUsd) && data.slippageBufferUsd >= 0 && data.slippageBufferUsd <= 20
+        && isFiniteNumber(data.brokerSpreadOffsetUsd) && data.brokerSpreadOffsetUsd >= 0 && data.brokerSpreadOffsetUsd <= 20
+        && isFiniteNumber(data.brokerPriceOffsetUsd) && data.brokerPriceOffsetUsd >= -50 && data.brokerPriceOffsetUsd <= 50
+        && data.minConfluenceAlerts is int && data.minConfluenceAlerts >= 2 && data.minConfluenceAlerts <= 10
+        && isFiniteNumber(data.minStopFloorPct) && data.minStopFloorPct >= 0 && data.minStopFloorPct <= 5.0
+        && data.swapFree is bool
+        && isFiniteNumber(data.dailySwapUsdPerOz) && data.dailySwapUsdPerOz >= 0 && data.dailySwapUsdPerOz <= 20.0
+        && data.blockNyOpenWhipsaw is bool
+        && data.onlyPrimeSessionsAlert is bool
+        && data.pollingIntervalSec is int && data.pollingIntervalSec >= 1 && data.pollingIntervalSec <= 60
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiInsight(data, userId) {
+      return data.keys().hasAll(['userId', 'kind', 'title', 'body', 'groundingStamp', 'modelUsed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'kind', 'title', 'body', 'groundingStamp', 'modelUsed', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId
+        && data.kind is string && data.kind in ['JOURNAL_REVIEW', 'MACRO_RISK', 'COACH_QA']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 16000
+        && data.groundingStamp is string && data.groundingStamp.size() <= 400
+        && data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 80
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'lastSyncMs', 'updatedAt']);
+      allow delete: if isOwner(userId);
+
+      match /signals/{signalId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(signalId) && isValidSyncedSignal(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidSyncedSignal(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.idempotencyKey == resource.data.idempotencyKey
+          && request.resource.data.timestampMs == resource.data.timestampMs
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'realizedR', 'rationale', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(settingId) && isValidEngineSettings(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidEngineSettings(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'equityUsd', 'baseRiskPct', 'brokerPreset', 'commissionRtPerLot',
+            'slippageBufferUsd', 'brokerSpreadOffsetUsd', 'brokerPriceOffsetUsd',
+            'minConfluenceAlerts', 'minStopFloorPct', 'swapFree', 'dailySwapUsdPerOz',
+            'blockNyOpenWhipsaw', 'onlyPrimeSessionsAlert', 'pollingIntervalSec', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
+
+      match /ai_insights/{insightId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(insightId) && isValidAiInsight(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidAiInsight(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'body', 'groundingStamp', 'modelUsed', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
